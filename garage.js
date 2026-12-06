@@ -91,6 +91,7 @@ function openEntry(type, existing = null) {
     for (const id of ['galLabel','costLabel']) {
       $(id).hidden = kind !== 'Fuel';
       $(id).querySelector('input').required = kind === 'Fuel';
+      $(id).querySelector('input').disabled = kind !== 'Fuel';
     }
     if (existing) {
       $('heading').textContent = 'Edit '+type.toLowerCase();
