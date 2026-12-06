@@ -1,8 +1,346 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18221e"><title>Fastback File | Mustang owner dashboard</title><link rel="stylesheet" href="style.css"><script src="garage.js" defer></script></head>
-<body><header><div class="bar"><strong><i>///</i> Fastback File</strong><nav><a href="#garage">Garage</a><a href="#log">Logbook</a><a href="#vehicle">Vehicle</a></nav></div></header>
-<main><section class="hero" id="garage"><div class="intro"><small>2024 FORD / S650</small><h1>Mustang<br><em>EcoBoost.</em></h1><p>White fastback · North Carolina</p><a class="action" href="#log">Open logbook ↗</a></div><figure><img src="car.webp" alt="Race Red Mustang EcoBoost viewed from the front left"><figcaption>MODEL REFERENCE · RACE RED</figcaption></figure></section>
-<section aria-label="Garage overview" class="metrics"><div><small>ODOMETER</small><b id="miles">—</b><button data-kind="Mileage">Update mileage ↗</button></div><div><small>NEXT SERVICE</small><b id="next">—</b><button data-kind="Reminder">Set reminder ↗</button></div><div><small>RECORDED FUEL SPEND</small><b id="spend">$0.00</b><button data-kind="Fuel">Log fuel ↗</button></div></section>
-<section id="log"><small>OWNER RECORDS</small><h2>Logbook</h2><div class="tools"><button class="action" data-kind="Service">+ Add service</button><button data-kind="Fuel">+ Add fill-up</button><button data-kind="Reminder">+ Add reminder</button></div><div id="records"></div><p class="muted">Records are saved in this browser. Export a backup to keep a copy or move devices.</p><div class="tools"><button id="backup">Export backup</button><button id="restore">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></div><p id="message" role="status"></p></section>
-<section id="vehicle"><small>VEHICLE FILE</small><h2>Your fastback</h2><dl><div><dt>Engine</dt><dd>2.3L turbo inline-four</dd></div><div><dt>Drivetrain</dt><dd>Rear-wheel drive</dd></div><div><dt>Assembly</dt><dd>Flat Rock, Michigan</dd></div></dl><div class="links"><a href="https://www.ford.com/support/vehicle/mustang/2024/owner-manuals/">2024 Mustang owner’s manual ↗</a><a href="https://www.nhtsa.gov/recalls">Check recalls by VIN ↗</a></div><details><summary>Vehicle data and photo credit</summary><p>Model year, body class, displacement, cylinder count and assembly plant were decoded from the vehicle identification number using <a href="https://vpic.nhtsa.dot.gov/decoder/">NHTSA vPIC</a>.</p><p>Model reference photograph by <a href="https://commons.wikimedia.org/wiki/File:2024_Ford_Mustang_2.3_EcoBoost_in_Race_Red,_front_left,_06-26-2024.jpg">Ethan Llamas</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></details></section></main>
-<dialog><form id="entry"><h2 id="heading"></h2><label>Date<input name="date" type="date" required></label><label><span id="mileLabel">Odometer (mi)</span><input name="mi" type="number" min="0" max="9999999" step="1" required></label><label id="descLabel">Description<input name="note" maxlength="140"></label><label id="galLabel">US gallons<input name="gal" type="number" min=".001" max="999" step=".001"></label><label id="costLabel">Total paid ($)<input name="cost" type="number" min="0" max="999999" step=".01"></label><div class="tools"><button type="submit" class="action">Save entry</button><button type="button" id="cancel">Cancel</button></div></form></dialog></body></html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f11">
+<meta name="description" content="Fastback File — a private owner's dashboard for a 2024 Mustang EcoBoost: mileage, fuel economy, service schedule, mods and costs. Everything stays on your device.">
+<title>Fastback File | Mustang owner dashboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>try{const t=localStorage.getItem('fastback-file.theme');if(t)document.documentElement.dataset.theme=t;}catch{}</script>
+<link rel="stylesheet" href="style.css">
+<script src="garage.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#dash" aria-label="Fastback File home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22 L11 10 h5 L9 22Z M13 22 L20 10 h5 L18 22Z M22 22 L29 10 h-0.5 L27 13 L24 22Z" fill="currentColor"/></svg>
+      <span>Fastback<b>File</b></span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#dash">Dashboard</a>
+      <a href="#service">Service</a>
+      <a href="#trends">Trends</a>
+      <a href="#log">Logbook</a>
+      <a href="#vehicle">Vehicle</a>
+    </nav>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch to light theme" title="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============ HERO / COCKPIT ============ -->
+  <section class="hero wrap" id="dash">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span><span id="eyebrow">2024 Ford Mustang · S650</span></p>
+      <h1><span id="carName">Mustang</span><em>EcoBoost Fastback</em></h1>
+      <p class="sub" id="carSub">White · North Carolina</p>
+      <div class="hero-actions">
+        <button class="btn primary" type="button" data-add="Fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>Log fill-up</button>
+        <button class="btn" type="button" data-add="Service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4Z"/></svg>Log service</button>
+        <button class="btn ghost" type="button" data-add="Mileage">Update odometer</button>
+      </div>
+    </div>
+
+    <figure class="stage" aria-label="Illustration of your fastback">
+      <div class="glow" aria-hidden="true"></div>
+      <svg class="car" viewBox="0 0 1000 360" role="img" aria-labelledby="carTitle">
+        <title id="carTitle">Side profile of a fastback coupe in your paint colour</title>
+        <defs>
+          <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--paint-hi)"/>
+            <stop offset=".55" stop-color="var(--paint)"/>
+            <stop offset="1" stop-color="var(--paint-lo)"/>
+          </linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5d6b75"/>
+            <stop offset=".5" stop-color="#1b2329"/>
+            <stop offset="1" stop-color="#0b1014"/>
+          </linearGradient>
+          <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+            <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="rim" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#4a535a"/>
+            <stop offset=".75" stop-color="#22282d"/>
+            <stop offset="1" stop-color="#121619"/>
+          </radialGradient>
+          <radialGradient id="shadow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#000" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="bodyClip"><path id="bodyPath" d="M56 236 C54 218 62 206 88 200 L250 186 C300 181 350 175 388 168 C432 144 486 124 540 120 C606 116 664 128 724 148 C784 166 846 174 902 176 L936 178 C946 182 948 198 946 218 L942 252 L926 268 L816 270 C812 222 778 192 740 192 C702 192 668 222 664 270 L336 270 C332 222 298 192 258 192 C218 192 184 222 180 270 L92 270 C72 264 58 254 56 236Z"/></clipPath>
+        </defs>
+
+        <ellipse cx="500" cy="300" rx="470" ry="26" fill="url(#shadow)"/>
+        <g class="road" aria-hidden="true"><path d="M0 312 H1000" /></g>
+
+        <!-- body -->
+        <use href="#bodyPath" fill="url(#paint)"/>
+        <g clip-path="url(#bodyClip)">
+          <!-- lower body shade -->
+          <rect x="0" y="232" width="1000" height="60" fill="var(--paint-lo)" opacity=".55"/>
+          <!-- shoulder crease -->
+          <path d="M110 208 C300 194 520 186 640 186 C700 186 720 178 780 180 C840 182 890 188 936 196" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/>
+          <path d="M150 238 C360 228 600 226 900 232" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+          <!-- moving reflection -->
+          <rect class="sheen" x="-300" y="80" width="220" height="200" fill="url(#sheen)" opacity=".35" transform="skewX(-20)"/>
+        </g>
+
+        <!-- greenhouse / glass -->
+        <path d="M402 170 C444 146 494 130 540 128 C600 126 656 138 712 156 C744 166 770 172 800 174 Z" fill="url(#glass)"/>
+        <path d="M598 128 L622 131 L628 174 L606 174 Z" fill="var(--paint)"/>
+        <path d="M402 170 C444 146 494 130 540 128 C600 126 656 138 712 156 C744 166 770 172 800 174" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>
+        <path d="M400 172 L802 176" stroke="#0b0f12" stroke-width="3"/>
+        <!-- door line + handle -->
+        <path d="M398 176 C394 210 394 240 398 266" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M636 178 C642 210 642 240 638 266" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="2"/>
+        <rect x="590" y="194" width="30" height="5" rx="2.5" fill="#000" opacity=".28"/>
+        <!-- mirror -->
+        <path d="M410 166 L436 156 L446 168 L424 176Z" fill="var(--paint-lo)"/>
+        <!-- headlight (front is left) -->
+        <path class="headlight" d="M70 212 L146 202 L142 210 L76 220Z"/>
+        <path d="M60 240 L120 236" stroke="#0b0f12" stroke-width="6" stroke-linecap="round"/><path d="M62 256 C90 262 140 264 176 262" stroke="#0b0f12" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+        <!-- side vent / gill -->
+        <path d="M300 206 L340 202 L334 211 L304 213Z" fill="#000" opacity=".3"/>
+        <!-- tail light (rear is right): three vertical bars -->
+        <g class="taillight"><rect x="924" y="190" width="5" height="22" rx="2"/><rect x="931" y="190" width="5" height="22" rx="2"/><rect x="938" y="191" width="5" height="20" rx="2"/></g>
+        <!-- spoiler lip -->
+        <path d="M880 174 C904 172 924 174 940 180" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="3"/><path d="M846 256 L940 256" stroke="#0b0f12" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+        <!-- rocker -->
+        <path d="M338 268 L662 268" stroke="#0b0f12" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- wheels -->
+        <g class="wheel" transform="translate(258 270)">
+          <circle r="69" fill="#0b0d0f"/><circle r="69" fill="none" stroke="#262b2f" stroke-width="2"/>
+          <circle r="51" fill="url(#rim)"/><path d="M-33-26 A42 42 0 0 1 -7-42" stroke="#c9372c" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <g class="spokes"><path d="M0-48 L7-10 L-7-10Z M0 48 L7 10 L-7 10Z M-48 0 L-10 7 L-10-7Z M48 0 L10 7 L10-7Z M34-34 L12-2 L2-12Z M-34 34 L-12 2 L-2 12Z M34 34 L2 12 L12 2Z M-34-34 L-2-12 L-12-2Z"/></g>
+          
+          <circle r="9" fill="#5c656c"/>
+        </g>
+        <g class="wheel" transform="translate(740 270)">
+          <circle r="69" fill="#0b0d0f"/><circle r="69" fill="none" stroke="#262b2f" stroke-width="2"/>
+          <circle r="51" fill="url(#rim)"/><path d="M-33-26 A42 42 0 0 1 -7-42" stroke="#c9372c" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <g class="spokes"><path d="M0-48 L7-10 L-7-10Z M0 48 L7 10 L-7 10Z M-48 0 L-10 7 L-10-7Z M48 0 L10 7 L10-7Z M34-34 L12-2 L2-12Z M-34 34 L-12 2 L-2 12Z M34 34 L2 12 L12 2Z M-34-34 L-2-12 L-12-2Z"/></g>
+          <circle r="9" fill="#5c656c"/>
+        </g>
+      </svg>
+
+      <!-- cluster readout over the car -->
+      <div class="cluster" aria-live="polite">
+        <div class="odo">
+          <span class="label">Odometer</span>
+          <strong id="odo">—</strong>
+          <span class="unit">mi</span>
+        </div>
+        <div class="ring" id="nextRing" role="img" aria-label="No service tracked yet">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="50"/>
+            <circle class="fill" id="ringFill" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+          <div><span class="label" id="ringLabel">Oil life</span><b id="ringValue">—</b><span class="unit" id="ringSub">log a service</span></div>
+        </div>
+      </div>
+      <figcaption class="sr-only">Illustration only. Paint colour follows your vehicle profile.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ GAUGES ============ -->
+  <section class="wrap gauges" aria-label="Key numbers">
+    <article class="gauge">
+      <span class="label">Avg fuel economy</span>
+      <strong id="mpg">—</strong>
+      <span class="meta" id="mpgMeta">needs 2 full fill-ups</span>
+    </article>
+    <article class="gauge">
+      <span class="label">Running cost</span>
+      <strong id="cpm">—</strong>
+      <span class="meta" id="cpmMeta">fuel + service per mile</span>
+    </article>
+    <article class="gauge">
+      <span class="label">Driving pace</span>
+      <strong id="pace">—</strong>
+      <span class="meta" id="paceMeta">miles per month</span>
+    </article>
+    <article class="gauge">
+      <span class="label">Total invested</span>
+      <strong id="spent">$0</strong>
+      <span class="meta" id="spentMeta">fuel · service · mods</span>
+    </article>
+  </section>
+
+  <!-- ============ ALERTS ============ -->
+  <section class="wrap" aria-label="Reminders">
+    <div id="alerts" class="alerts"></div>
+  </section>
+
+  <!-- ============ SERVICE ============ -->
+  <section class="wrap panel" id="service">
+    <div class="head">
+      <div><p class="kicker">Maintenance</p><h2>Service schedule</h2></div>
+      <div class="tools"><button class="btn small" type="button" data-add="Reminder">+ Custom reminder</button><button class="btn small ghost" type="button" id="editPlan">Edit intervals</button></div>
+    </div>
+    <p class="muted">Each item counts from the last service where you ticked it. Starter intervals are typical — set them to match your owner's manual and the car's oil life monitor.</p>
+    <div class="schedule" id="schedule"></div>
+  </section>
+
+  <!-- ============ TRENDS ============ -->
+  <section class="wrap panel" id="trends">
+    <div class="head">
+      <div><p class="kicker">Trends</p><h2>How it's running</h2></div>
+      <div class="seg" role="group" aria-label="Chart view">
+        <button type="button" aria-pressed="true" data-view="chart">Charts</button>
+        <button type="button" aria-pressed="false" data-view="table">Tables</button>
+      </div>
+    </div>
+    <div class="charts">
+      <figure class="chart-card">
+        <figcaption><b>Fuel economy</b><span>MPG per full tank</span></figcaption>
+        <div class="chart" id="mpgChart"></div>
+      </figure>
+      <figure class="chart-card">
+        <figcaption><b>Monthly spend</b><span>Last 12 months</span></figcaption>
+        <div class="legend" id="spendLegend"></div>
+        <div class="chart" id="spendChart"></div>
+      </figure>
+    </div>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+  </section>
+
+  <!-- ============ LOGBOOK ============ -->
+  <section class="wrap panel" id="log">
+    <div class="head">
+      <div><p class="kicker">Owner records</p><h2>Logbook</h2></div>
+      <div class="tools">
+        <button class="btn small primary" type="button" data-add="Fuel">+ Fill-up</button>
+        <button class="btn small" type="button" data-add="Service">+ Service</button>
+        <button class="btn small" type="button" data-add="Mod">+ Mod</button>
+        <button class="btn small" type="button" data-add="Mileage">+ Odometer</button>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="chips" role="group" aria-label="Filter entries" id="chips"></div>
+      <label class="search"><span class="sr-only">Search logbook</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search notes, shops…"></label>
+    </div>
+    <div id="records" class="records"></div>
+  </section>
+
+  <!-- ============ VEHICLE ============ -->
+  <section class="wrap panel" id="vehicle">
+    <div class="head">
+      <div><p class="kicker">Vehicle file</p><h2 id="vehTitle">Your fastback</h2></div>
+      <div class="tools"><button class="btn small" type="button" id="editProfile">Edit profile</button></div>
+    </div>
+    <div class="vehicle">
+      <div class="specs">
+        <dl id="profileList"></dl>
+        <h3>Factory spec</h3>
+        <dl>
+          <div><dt>Engine</dt><dd>2.3L turbo inline-four (EcoBoost)</dd></div>
+          <div><dt>Output</dt><dd>315 hp · 350 lb-ft</dd></div>
+          <div><dt>Transmission</dt><dd>10-speed automatic</dd></div>
+          <div><dt>Drivetrain</dt><dd>Rear-wheel drive</dd></div>
+          <div><dt>Body</dt><dd>2-door fastback coupe</dd></div>
+          <div><dt>Assembly</dt><dd>Flat Rock, Michigan</dd></div>
+        </dl>
+        <div class="links">
+          <a href="https://www.ford.com/support/vehicle/mustang/2024/owner-manuals/" target="_blank" rel="noopener">Owner's manual ↗</a>
+          <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener">Check recalls by VIN ↗</a>
+        </div>
+      </div>
+      <div class="build">
+        <h3>Build sheet</h3>
+        <div id="mods"></div>
+        <figure class="ref">
+          <img src="car.webp" alt="A 2024 Mustang EcoBoost in Race Red, front left view" loading="lazy" width="1500" height="1125">
+          <figcaption>Model reference · Race Red</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section class="wrap panel data" id="data">
+    <div class="head"><div><p class="kicker">Your data</p><h2>Backup &amp; restore</h2></div></div>
+    <p class="muted">Nothing leaves this device — records live in this browser only. Export a backup now and then, or to move to another phone or computer.</p>
+    <div class="tools">
+      <button class="btn small" type="button" id="backup">Export backup (.json)</button>
+      <button class="btn small" type="button" id="csv">Export spreadsheet (.csv)</button>
+      <button class="btn small" type="button" id="restore">Restore backup</button>
+      <button class="btn small ghost" type="button" id="demo">Load sample data</button>
+      <button class="btn small danger" type="button" id="wipe">Erase everything</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <details>
+      <summary>Vehicle data and photo credit</summary>
+      <p>Model year, body class, displacement, cylinder count and assembly plant were decoded from the vehicle identification number using <a href="https://vpic.nhtsa.dot.gov/decoder/" target="_blank" rel="noopener">NHTSA vPIC</a>.</p>
+      <p>Model reference photograph by <a href="https://commons.wikimedia.org/wiki/File:2024_Ford_Mustang_2.3_EcoBoost_in_Race_Red,_front_left,_06-26-2024.jpg" target="_blank" rel="noopener">Ethan Llamas</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. The side-profile drawing is an original illustration.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot"><span>Fastback File</span><span>Works offline · Add to your home screen</span></footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ ENTRY DIALOG ============ -->
+<dialog id="entryDialog" aria-labelledby="heading">
+  <form id="entry" method="dialog" novalidate>
+    <header class="dlg-head"><span class="badge" id="kindBadge"></span><h2 id="heading"></h2><button type="button" class="icon-btn close" aria-label="Close" data-close>✕</button></header>
+    <div class="grid">
+      <label>Date<input name="date" type="date" required></label>
+      <label><span id="mileLabel">Odometer (mi)</span><input name="mi" type="number" inputmode="numeric" min="0" max="9999999" step="1"></label>
+      <label class="f-fuel">Gallons<input name="gal" type="number" inputmode="decimal" min="0.001" max="999" step="0.001"></label>
+      <label class="f-cost"><span id="costLabel">Total paid ($)</span><input name="cost" type="number" inputmode="decimal" min="0" max="999999" step="0.01"></label>
+      <label class="f-due">Due date<input name="due" type="date"></label>
+      <p class="f-fuel hint wide" id="ppg"></p>
+      <label class="f-fuel check wide"><input name="full" type="checkbox" checked> Filled to full <small>(needed for accurate MPG)</small></label>
+      <label class="f-note wide"><span id="noteLabel">Description</span><input name="note" maxlength="140" autocomplete="off"></label>
+      <label class="f-shop wide">Shop / station <small>(optional)</small><input name="shop" maxlength="60" autocomplete="off" list="shops"></label>
+      <fieldset class="f-items wide"><legend>What was done</legend><div id="itemBoxes" class="boxes"></div></fieldset>
+    </div>
+    <p class="err" id="formErr" role="alert"></p>
+    <div class="tools end"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save entry</button></div>
+  </form>
+  <datalist id="shops"></datalist>
+</dialog>
+
+<!-- ============ PROFILE DIALOG ============ -->
+<dialog id="profileDialog" aria-labelledby="pHeading">
+  <form id="profileForm" method="dialog">
+    <header class="dlg-head"><h2 id="pHeading">Vehicle profile</h2><button type="button" class="icon-btn close" aria-label="Close" data-close>✕</button></header>
+    <div class="grid">
+      <label class="wide">Nickname<input name="name" maxlength="30" placeholder="Mustang"></label>
+      <fieldset class="wide"><legend>Paint</legend><div class="swatches" id="swatches"></div></fieldset>
+      <label>Home state / region<input name="region" maxlength="30"></label>
+      <label>Plate <small>(optional)</small><input name="plate" maxlength="12" autocomplete="off"></label>
+      <label class="wide">VIN <small>(optional, stays on this device)</small><input name="vin" maxlength="17" autocomplete="off" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" spellcheck="false"></label>
+      <label>Purchase date<input name="boughtOn" type="date"></label>
+      <label>Odometer at purchase<input name="boughtMi" type="number" min="0" max="9999999" step="1"></label>
+    </div>
+    <div class="tools end"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save profile</button></div>
+  </form>
+</dialog>
+
+<!-- ============ PLAN DIALOG ============ -->
+<dialog id="planDialog" aria-labelledby="planHeading">
+  <form id="planForm" method="dialog">
+    <header class="dlg-head"><h2 id="planHeading">Service intervals</h2><button type="button" class="icon-btn close" aria-label="Close" data-close>✕</button></header>
+    <p class="muted">Whichever comes first: miles or months. Leave a field blank to ignore it.</p>
+    <div id="planRows" class="plan-rows"></div>
+    <button type="button" class="btn small ghost" id="addPlanItem">+ Add item</button>
+    <div class="tools end"><button type="button" class="btn ghost" id="resetPlan">Reset to defaults</button><button type="submit" class="btn primary">Save intervals</button></div>
+  </form>
+</dialog>
+</body>
+</html>
