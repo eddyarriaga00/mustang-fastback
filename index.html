@@ -36,15 +36,24 @@
   <input id="photoFile" type="file" accept="image/*" hidden>
 
   <section class="stats" aria-label="Summary">
-    <div class="stat"><span>Odometer</span><b id="odo">—</b><small id="odoSub">miles</small></div>
-    <div class="stat"><span>Fuel economy</span><b id="mpg">—</b><small id="mpgSub">mpg average</small></div>
-    <div class="stat" id="oilStat"><span>Oil change</span><b id="oil">—</b><small id="oilSub">not logged yet</small></div>
+    <button class="stat tap" type="button" id="odoStat" aria-label="Update odometer"><span>Odometer</span><b id="odo">—</b><small id="odoSub">miles</small><em class="go">Update ›</em></button>
+    <div class="stat"><span>Fuel economy</span><b id="mpg">—</b><small id="mpgSub">mpg average</small><svg class="spark" id="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="stat" id="oilStat"><span>Oil change</span><b id="oil">—</b><small id="oilSub">not logged yet</small><div class="meter" id="oilMeter" hidden><i id="oilBar"></i></div></div>
   </section>
 
   <button class="add" type="button" id="add">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     Add entry
   </button>
+
+  <section class="month" id="monthCard" aria-label="This month" hidden>
+    <p class="month-title" id="monthTitle">This month</p>
+    <div class="month-grid">
+      <div><b id="mMiles">—</b><span>miles driven</span></div>
+      <div><b id="mSpent">—</b><span>spent</span></div>
+      <div><b id="mCpm">—</b><span>per mile</span></div>
+    </div>
+  </section>
 
   <section class="recent" aria-labelledby="recentTitle">
     <div class="recent-head"><h2 id="recentTitle">Recent</h2><span id="count"></span></div>
@@ -73,12 +82,13 @@
 
     <div class="group">
       <label class="field"><span>Date</span><input name="date" type="date" required></label>
-      <label class="field"><span>Odometer</span><input name="mi" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder="miles"></label>
+      <label class="field"><span>Odometer</span><input name="mi" enterkeyhint="next" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder="miles"></label>
       <label class="field k-fuel"><span>Gallons</span><input name="gal" type="number" inputmode="decimal" min="0" max="999" step="0.001" placeholder="0.000"></label>
+      <label class="field k-fuel"><span>Price per gallon</span><input name="ppg" type="number" inputmode="decimal" min="0" max="99" step="0.001" placeholder="$0.000"></label>
       <label class="field k-service"><span>What was done</span><input name="note" maxlength="140" placeholder="e.g. Oil change, tire rotation" autocomplete="off"></label>
       <label class="field k-fuel k-service"><span id="costLabel">Total paid</span><input name="cost" type="number" inputmode="decimal" min="0" max="999999" step="0.01" placeholder="$0.00"></label>
     </div>
-    <p class="hint k-fuel" id="ppg"></p>
+    <p class="hint" id="liveHint"></p>
 
     <div class="group k-fuel">
       <label class="switch"><span>Filled to full<small>Needed for accurate mpg</small></span><input type="checkbox" name="full" role="switch" checked></label>
@@ -124,7 +134,7 @@
       <button type="button" class="row-btn danger" id="wipe">Erase all entries</button>
     </div>
     <input id="restoreFile" type="file" accept=".json,application/json" hidden>
-    <p class="footnote">Everything is saved in this browser only. Export a backup to keep a copy or move to another device.</p>
+    <p class="footnote"><span id="lastBackup"></span> Everything is saved in this browser only. Export a backup to keep a copy or move to another device.</p>
   </form>
 </dialog>
 </body>

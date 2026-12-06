@@ -4,6 +4,7 @@
 const STORE = 'fastback-file.v2';
 const LEGACY = 'fastback-file.records.v1';
 const PHOTO = 'fastback-file.photo';
+const BACKUP = 'fastback-file.lastBackup';
 const DAY = 864e5;
 const PAGE = 15;
 
@@ -92,7 +93,7 @@ function compute() {
 
   // MPG, full-tank method: miles between two full fills ÷ all gallons pumped in between.
   const fuel = state.records.filter(r => r.kind === 'Fuel').sort((a, b) => a.mi - b.mi || a.date.localeCompare(b.date));
-  const mpgById = {};
+  const mpgById = {}, points = [];
   let anchor = null, gal = 0, dist = 0, totalGal = 0;
   for (const f of fuel) {
     if (!anchor) { if (f.full) anchor = f; continue; }
@@ -100,7 +101,7 @@ function compute() {
     if (f.full) {
       const d = f.mi - anchor.mi;
       // Skip impossible results (usually a fill-up that wasn't logged) so they don't skew the average.
-      if (d > 0 && gal > 0 && d / gal >= 5 && d / gal <= 80) { mpgById[f.id] = d / gal; dist += d; totalGal += gal; }
+      if (d > 0 && gal > 0 && d / gal >= 5 && d / gal <= 80) { mpgById[f.id] = d / gal; points.push(d / gal); dist += d; totalGal += gal; }
       anchor = f; gal = 0;
     }
   }
@@ -109,7 +110,7 @@ function compute() {
 
   const lastOil = state.records.filter(isOil).sort((a, b) => b.mi - a.mi)[0] || null;
   const oilLeft = lastOil && odo !== null ? lastOil.mi + oilEvery() - odo : null;
-  return { odo, mpg, tanks, mpgById, lastOil, oilLeft };
+  return { odo, mpg, tanks, mpgById, points, lastOil, oilLeft };
 }
 
 /* ---------- render ---------- */
@@ -133,6 +134,10 @@ function render() {
     $('oil').textContent = fmt(c.oilLeft); $('oilSub').textContent = 'miles to go';
     if (c.oilLeft < 1000) oil.dataset.state = 'warn'; else delete oil.dataset.state;
   }
+  $('oilMeter').hidden = c.oilLeft === null;
+  if (c.oilLeft !== null) $('oilBar').style.width = `${Math.max(2, Math.min(100, (1 - c.oilLeft / oilEvery()) * 100))}%`;
+  drawSpark(c.points.slice(-12));
+  renderMonth();
 
   const rows = state.records.filter(r => r.kind !== 'Reminder').sort((a, b) => b.date.localeCompare(a.date) || (b.mi ?? 0) - (a.mi ?? 0));
   $('count').textContent = rows.length ? plural(rows.length, 'entry', 'entries') : '';
@@ -141,9 +146,55 @@ function render() {
   if (!rows.length) {
     list.append(el('li', { class: 'empty' }, el('b', { text: 'No entries yet' }), 'Tap “Add entry” to log a fill-up, a service or your odometer.'));
   }
-  for (const r of rows.slice(0, shown)) list.append(el('li', {}, row(r, c)));
+  let month = null;
+  for (const r of rows.slice(0, shown)) {
+    const key = r.date.slice(0, 7);
+    if (key !== month) {
+      month = key;
+      const spent = rows.filter(x => x.date.startsWith(key)).reduce((t, x) => t + x.cost, 0);
+      list.append(el('li', { class: 'group-head' }, el('span', { text: monthName(key) }), el('span', { text: spent ? money(spent, 0) : '' })));
+    }
+    list.append(el('li', {}, row(r, c)));
+  }
   $('more').hidden = rows.length <= shown;
   $('more').textContent = `Show ${Math.min(PAGE, rows.length - shown)} more`;
+}
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function monthName(key) {
+  const [y, m] = key.split('-').map(Number);
+  return MONTHS[m - 1] + (y === new Date().getFullYear() ? '' : ` ${y}`);
+}
+function drawSpark(pts) {
+  const svg = $('spark');
+  svg.replaceChildren();
+  svg.hidden = pts.length < 3;
+  if (pts.length < 3) return;
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+  const xy = pts.map((v, i) => [i / (pts.length - 1) * 100, 21 - (v - lo) / span * 18]);
+  const NS = 'http://www.w3.org/2000/svg';
+  const line = document.createElementNS(NS, 'polyline');
+  line.setAttribute('points', xy.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '));
+  line.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(line);
+}
+// Miles driven this month = last reading this month minus the last reading before it.
+function renderMonth() {
+  const key = today().slice(0, 7);
+  const recs = state.records.filter(r => r.kind !== 'Reminder');
+  const inMonth = recs.filter(r => r.date.startsWith(key));
+  $('monthCard').hidden = !inMonth.length;
+  if (!inMonth.length) return;
+  const reads = recs.filter(r => r.mi !== null);
+  const before = reads.filter(r => r.date < key + '-01').reduce((m, r) => Math.max(m, r.mi), -1);
+  const monthReads = inMonth.filter(r => r.mi !== null).map(r => r.mi);
+  const end = monthReads.length ? Math.max(...monthReads) : null;
+  const start = before >= 0 ? before : monthReads.length ? Math.min(...monthReads) : null;
+  const miles = end !== null && start !== null ? Math.max(0, end - start) : 0;
+  const spent = inMonth.reduce((t, r) => t + r.cost, 0);
+  $('monthTitle').textContent = `${MONTHS[new Date().getMonth()]} so far`;
+  $('mMiles').textContent = fmt(miles);
+  $('mSpent').textContent = money(spent, 0);
+  $('mCpm').textContent = miles > 0 && spent > 0 ? money(spent / miles) : '—';
 }
 function row(r, c) {
   let title, amount = '', note = '';
@@ -205,7 +256,9 @@ function setKind(kind) {
   }
   $('costLabel').textContent = kind === 'Fuel' ? 'Total paid' : 'Cost';
   $('formError').textContent = '';
-  updatePpg();
+  edited = [];
+  form.querySelectorAll('.auto').forEach(n => n.classList.remove('auto'));
+  liveHint();
 }
 function openEntry(r = null) {
   editing = r;
@@ -222,6 +275,7 @@ function openEntry(r = null) {
     f.mi.value = r.mi ?? '';
     f.gal.value = r.gal || '';
     f.cost.value = r.cost || '';
+    if (r.kind === 'Fuel' && r.gal) f.ppg.value = (r.cost / r.gal).toFixed(3);
     f.note.value = r.note;
     f.full.checked = r.full;
     f.oil.checked = isOil(r);
@@ -231,12 +285,49 @@ function openEntry(r = null) {
   sheet.showModal();
   if (!r) setTimeout(() => f.mi.focus(), 50);
 }
-function updatePpg() {
-  const g = parseFloat(form.elements.gal.value), c = parseFloat(form.elements.cost.value);
-  $('ppg').textContent = g > 0 && c > 0 ? `${money(c / g, 3)} per gallon` : '';
+// Fill-ups: type any two of gallons / price per gallon / total and the third is worked out.
+let edited = [];
+function autoFill(name) {
+  const f = form.elements;
+  edited = [...edited.filter(n => n !== name), name].slice(-2);
+  if (edited.length < 2) return;
+  const target = ['gal', 'ppg', 'cost'].find(n => !edited.includes(n));
+  const g = parseFloat(f.gal.value), p = parseFloat(f.ppg.value), c = parseFloat(f.cost.value);
+  let v = null;
+  if (target === 'cost' && g > 0 && p > 0) v = (g * p).toFixed(2);
+  if (target === 'ppg' && g > 0 && c > 0) v = (c / g).toFixed(3);
+  if (target === 'gal' && p > 0 && c > 0) v = (c / p).toFixed(3);
+  if (v !== null) { f[target].value = v; f[target].closest('.field').classList.add('auto'); }
+  f[name].closest('.field').classList.remove('auto');
 }
-form.addEventListener('change', e => { if (e.target.name === 'kind') setKind(e.target.value); });
-form.addEventListener('input', e => { if (e.target.name === 'gal' || e.target.name === 'cost') updatePpg(); $('formError').textContent = ''; });
+// Live feedback while typing: miles since the last reading and, for a full tank, this tank's mpg.
+function liveHint() {
+  const f = form.elements, kind = editing ? editing.kind : f.kind.value;
+  const mi = parseInt(f.mi.value, 10);
+  const others = state.records.filter(r => r.id !== editing?.id && r.kind !== 'Reminder' && r.mi !== null && r.mi < mi);
+  let text = '';
+  if (mi > 0 && others.length) {
+    const lastMi = Math.max(...others.map(r => r.mi));
+    text = `+${fmt(mi - lastMi)} mi since last entry`;
+    if (kind === 'Fuel') {
+      const fills = state.records.filter(r => r.kind === 'Fuel' && r.id !== editing?.id && r.mi < mi).sort((a, b) => b.mi - a.mi);
+      const anchorIdx = fills.findIndex(r => r.full);
+      const gal = parseFloat(f.gal.value);
+      if (anchorIdx >= 0 && gal > 0 && f.full.checked) {
+        const partial = fills.slice(0, anchorIdx).reduce((t, r) => t + r.gal, 0);
+        const mpg = (mi - fills[anchorIdx].mi) / (gal + partial);
+        if (mpg >= 5 && mpg <= 80) text += ` · ≈ ${mpg.toFixed(1)} mpg this tank`;
+      }
+    }
+  }
+  $('liveHint').textContent = text;
+}
+form.addEventListener('change', e => { if (e.target.name === 'kind') setKind(e.target.value); if (e.target.name === 'full') liveHint(); });
+form.addEventListener('input', e => {
+  if (['gal', 'ppg', 'cost'].includes(e.target.name) && (editing ? editing.kind : form.elements.kind.value) === 'Fuel') autoFill(e.target.name);
+  liveHint();
+  $('formError').textContent = '';
+});
 
 form.onsubmit = e => {
   e.preventDefault();
@@ -288,6 +379,7 @@ $('deleteEntry').onclick = () => {
   save(withRecords(state.records.filter(x => x.id !== gone.id)), 'Entry deleted.', () => save(before, 'Restored.'));
 };
 $('add').onclick = () => openEntry();
+$('odoStat').onclick = () => { openEntry(); form.elements.kind.value = 'Mileage'; setKind('Mileage'); };
 $('more').onclick = () => { shown += PAGE; render(); };
 
 /* ---------- settings ---------- */
@@ -297,6 +389,7 @@ $('openSettings').onclick = () => {
   f.name.value = state.profile.name || '';
   f.tagline.value = tagline();
   f.oilEvery.value = oilEvery();
+  showLastBackup();
   showPhoto();
   settings.showModal();
 };
@@ -314,7 +407,16 @@ function download(name, type, text) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('backup').onclick = () => download(`mustang-backup-${today()}.json`, 'application/json', JSON.stringify(state, null, 2));
+$('backup').onclick = () => {
+  download(`mustang-backup-${today()}.json`, 'application/json', JSON.stringify(state, null, 2));
+  try { localStorage.setItem(BACKUP, today()); } catch {}
+  showLastBackup();
+};
+function showLastBackup() {
+  let d = null;
+  try { d = localStorage.getItem(BACKUP); } catch {}
+  $('lastBackup').textContent = d ? `Last backup: ${short(d)}.` : state.records.length ? 'No backup yet.' : '';
+}
 $('csv').onclick = () => {
   const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lines = [['date', 'type', 'odometer', 'gallons', 'cost', 'full_tank', 'oil_change', 'notes']];

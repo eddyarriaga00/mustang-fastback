@@ -81,6 +81,25 @@ svg { display: block; }
 .stat[data-state="warn"] b { color: var(--warn); }
 .stat[data-state="bad"] b { color: var(--bad); }
 
+button.stat { border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.stat .go { margin-top: auto; padding-top: 10px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent); }
+button.stat:hover b { color: var(--accent); }
+.stat { position: relative; }
+.spark { display: block; width: 100%; height: 22px; margin-top: 8px; overflow: visible; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.meter { height: 6px; border-radius: 3px; background: var(--fill); margin-top: 16px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 3px; background: var(--good); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.stat[data-state="warn"] .meter i { background: var(--warn); }
+.stat[data-state="bad"] .meter i { background: var(--bad); }
+
+/* this month */
+.month { margin-top: 12px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px 16px; }
+.month-title { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.month-grid div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.month-grid b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.month-grid span { font-size: 12px; color: var(--text-3); }
+
 /* add */
 .add { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 17px; cursor: pointer; transition: transform .1s, filter .15s; }
 .add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -94,6 +113,11 @@ svg { display: block; }
 .recent-head span { font-size: 14px; color: var(--text-3); }
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
 .list li + li .row { border-top: 1px solid var(--line); }
+.list li.group-head + li .row { border-top: 0; }
+.list li.group-head { display: flex; justify-content: space-between; padding: 10px 16px 6px; font-size: 13px; font-weight: 600; color: var(--text-2); background: color-mix(in srgb, var(--fill) 40%, var(--card)); border-top: 1px solid var(--line); }
+.list li.group-head:first-child { border-top: 0; }
+.list li.group-head span:last-child { font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.list li.group-head:hover { background: color-mix(in srgb, var(--fill) 40%, var(--card)); }
 .list li:first-child .row { border-top: 0; }
 .list li { padding-left: 16px; }
 .list li + li { position: relative; }
@@ -146,6 +170,7 @@ svg { display: block; }
 .field input::placeholder { color: var(--text-3); }
 .field input[type="date"] { text-align: right; justify-content: flex-end; }
 .field:focus-within span { color: var(--accent); }
+.field.auto input { color: var(--accent); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; min-height: 52px; cursor: pointer; }
 .switch span { font-size: 16px; }
 .switch small { display: block; font-size: 12px; color: var(--text-2); }
@@ -153,7 +178,7 @@ svg { display: block; }
 .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .2); transition: transform .2s; }
 .switch input:checked { background: var(--good); }
 .switch input:checked::after { transform: translateX(20px); }
-.hint { font-size: 13px; color: var(--text-2); margin: -4px 16px 12px; min-height: 1em; }
+.hint { font-size: 13px; color: var(--text-2); margin: -4px 16px 12px; min-height: 1.2em; font-variant-numeric: tabular-nums; }
 .error { color: var(--bad); font-size: 14px; margin: 4px 16px 0; min-height: 1.2em; }
 .danger-btn { width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 12px; background: var(--card); color: var(--bad); font-size: 16px; cursor: pointer; }
 .row-btn { display: block; width: 100%; text-align: left; padding: 14px 16px; border: 0; background: none; color: var(--accent); font-size: 16px; cursor: pointer; }
