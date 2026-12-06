@@ -7,6 +7,7 @@ const kinds = ['Mileage', 'Fuel', 'Reminder', 'Service'];
 const money = value => value.toLocaleString('en-US', {style:'currency', currency:'USD'});
 let records = [];
 let kind;
+let editing;
 function valid(row) {
   return row && kinds.includes(row.kind) && typeof row.date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(Date.parse(row.date)) &&
@@ -67,13 +68,19 @@ function render() {
     remove.onclick = () => {
       if (confirm('Remove this logbook entry?')) save(records.filter(r => r !== row));
     };
-    line.append(body,remove);
+    const edit = document.createElement('button');
+    edit.textContent = 'Edit';
+    edit.onclick = () => openEntry(row.kind,row);
+    const actions = document.createElement('div');
+    actions.className = 'tools';
+    actions.append(edit,remove);
+    line.append(body,actions);
     list.append(line);
   }
 }
-for (const button of document.querySelectorAll('[data-kind]')) {
-  button.onclick = () => {
-    kind = button.dataset.kind;
+function openEntry(type, existing = null) {
+    editing = existing;
+    kind = type;
     form.reset();
     const today = new Date();
     form.elements.date.value = new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -85,15 +92,21 @@ for (const button of document.querySelectorAll('[data-kind]')) {
       $(id).hidden = kind !== 'Fuel';
       $(id).querySelector('input').required = kind === 'Fuel';
     }
+    if (existing) {
+      $('heading').textContent = 'Edit '+type.toLowerCase();
+      for (const field of ['date','mi','note','cost','gal']) form.elements[field].value = existing[field];
+    }
     dialog.showModal();
-  };
+}
+for (const button of document.querySelectorAll('[data-kind]')) {
+  button.onclick = () => openEntry(button.dataset.kind);
 }
 $('cancel').onclick = () => dialog.close();
 form.onsubmit = event => {
   event.preventDefault();
   const f = form.elements;
   const row = {kind,date:f.date.value,mi:Number(f.mi.value),note:f.note.value.trim(),gal:Number(f.gal.value),cost:Number(f.cost.value)};
-  if (valid(row) && save([...records,row])) dialog.close();
+  if (valid(row) && save(editing ? records.map(item => item === editing ? row : item) : [...records,row])) dialog.close();
 };
 $('backup').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
