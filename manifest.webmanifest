@@ -1,19 +1,16 @@
 {
-  "name": "Fastback File",
-  "short_name": "Fastback",
-  "description": "Owner's dashboard for a 2024 Mustang EcoBoost — fuel, service, mods and costs.",
+  "name": "Mustang",
+  "short_name": "Mustang",
+  "description": "A simple fuel, mileage and service log for my Mustang.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c0f11",
-  "theme_color": "#0c0f11",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
-  "shortcuts": [
-    { "name": "Log fill-up", "url": "./?add=Fuel" },
-    { "name": "Log service", "url": "./?add=Service" }
-  ]
+  "shortcuts": [{ "name": "Add entry", "url": "./?add" }]
 }

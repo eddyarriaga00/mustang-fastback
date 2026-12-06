@@ -1,6 +1,6 @@
 // Fastback File service worker — offline support. Bump VERSION when shipping changes.
-const VERSION = 'fastback-v2.0.0';
-const ASSETS = ['./', 'index.html', 'style.css', 'garage.js', 'car.webp', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const VERSION = 'mustang-v3.0.0';
+const ASSETS = ['./', 'index.html', 'style.css', 'garage.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
